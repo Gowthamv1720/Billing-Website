@@ -1,0 +1,57 @@
+{
+  "name": "aura-optics-billing",
+  "version": "1.0.0",
+  "description": "Aura Optics Pro Camera Store & Studio Billing System",
+  "main": "electron-main.cjs",
+  "scripts": {
+    "start": "http-server -a 127.0.0.1 -p 8080 -c-1 -o",
+    "dev": "http-server -a 127.0.0.1 -p 8080 -c-1 -o",
+    "serve": "http-server -a 127.0.0.1 -p 8080 -c-1 -o",
+    "desktop": "electron .",
+    "build:win": "electron-builder --win nsis"
+  },
+  "keywords": [
+    "billing",
+    "camera-store",
+    "invoice",
+    "pos",
+    "thermal-print"
+  ],
+  "author": "Gowtham Velusamy",
+  "license": "ISC",
+  "dependencies": {
+    "libphonenumber-js": "^1.13.18",
+    "lucide": "^1.91.0",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "http-server": "^14.1.1"
+  },
+  "build": {
+    "appId": "com.aurabilling.desktop",
+    "productName": "Aura Billing",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "index.html",
+      "app.js",
+      "style.css",
+      "assets/**/*",
+      "electron-main.cjs",
+      "preload.cjs",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}

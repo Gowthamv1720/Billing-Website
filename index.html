@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self' http:; object-src 'none'; base-uri 'self';">
+    <title>Aura Optics | Pro Camera Store & Studio Billing</title>
+    <meta name="description" content="Professional camera sales, equipment rental, and gear service billing system with direct A4, A5, Letter, 80mm and 58mm POS thermal hardware printing.">
+    <link rel="stylesheet" href="style.css">
+    <script src="node_modules/lucide/dist/umd/lucide.min.js"></script>
+</head>
+<body class="print-format-a4">
+    <!-- Mobile Screen Switcher Bar -->
+    <div class="mobile-nav-tabs no-print">
+        <button class="mobile-tab active" id="mtab-catalog"><i data-lucide="package"></i> Product Catalog</button>
+        <button class="mobile-tab" id="mtab-invoice"><i data-lucide="file-text"></i> Invoice Cart (<span id="mobile-cart-count">0</span>)</button>
+    </div>
+
+    <!-- Application Header / Navbar -->
+    <header class="app-header no-print">
+        <div class="header-brand" id="nav-logo-home" style="cursor: pointer;">
+            <div class="logo-container">
+                <svg viewBox="0 0 24 24" fill="none" class="brand-aperture-icon" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="9"/>
+                    <path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4" stroke-dasharray="1 1"/>
+                    <circle cx="12" cy="12" r="3"/>
+                </svg>
+            </div>
+            <div class="brand-text">
+                <h1 id="header-store-name">AURA OPTICS</h1>
+                <span class="brand-subtitle" id="header-store-tagline">PRO CAMERA GEAR & STUDIO BILLING</span>
+            </div>
+        </div>
+
+        <div class="header-stats" id="header-stats-bar">
+            <div class="stat-pill">
+                <i data-lucide="trending-up" class="stat-icon green"></i>
+                <div>
+                    <span class="stat-label">TODAY'S SALES</span>
+                    <strong class="stat-value" id="stat-today-sales">₹0.00</strong>
+                </div>
+            </div>
+            <div class="stat-pill">
+                <i data-lucide="receipt" class="stat-icon amber"></i>
+                <div>
+                    <span class="stat-label">BILLS ISSUED</span>
+                    <strong class="stat-value" id="stat-bills-count">0</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="header-actions">
+            <button class="btn btn-secondary nav-view-btn" id="btn-view-settings" title="Store & App Settings">
+                <i data-lucide="settings"></i> App Settings
+            </button>
+            <button class="btn btn-secondary nav-view-btn" id="btn-view-products" title="Manage products and services">
+                <i data-lucide="package"></i> Product Setup
+            </button>
+            <button class="btn btn-secondary nav-view-btn" id="btn-view-history" title="View Saved Invoices">
+                <i data-lucide="history"></i> Invoices Log
+            </button>
+            <button class="btn btn-secondary" id="btn-open-printer-help" title="Hardware Printer Setup">
+                <i data-lucide="printer"></i> Printer Setup
+            </button>
+            <button class="btn btn-primary" id="btn-new-bill">
+                <i data-lucide="plus-circle"></i> New Bill
+            </button>
+        </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 1: MAIN DASHBOARD VIEW (CATALOG + INVOICE GENERATOR) -->
+    <!-- ========================================================= -->
+    <main class="app-container no-print view-panel active-view" id="view-dashboard">
+        <!-- Left Panel: Product Catalog -->
+        <section class="panel catalog-panel" id="panel-catalog">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <i data-lucide="layers" class="panel-icon blue"></i>
+                    <h2>Product Catalog</h2>
+                </div>
+                <button class="btn-link-action" id="btn-add-custom-item">
+                    + Custom Item
+                </button>
+            </div>
+
+            <!-- Search & Filter Controls -->
+            <div class="catalog-controls">
+                <div class="search-box">
+                    <i data-lucide="search" class="search-icon"></i>
+                    <input type="text" id="catalog-search" placeholder="Search products and services..." autocomplete="off">
+                    <button class="clear-search" id="clear-search" style="display:none;"><i data-lucide="x"></i></button>
+                </div>
+                <div class="category-tabs" id="category-tabs">
+                    <button class="cat-tab active" data-cat="all">All Items</button>
+                </div>
+            </div>
+
+            <!-- Gear Grid -->
+            <div class="gear-grid" id="gear-grid">
+                <!-- Dynamic cards populated by JS matching design -->
+            </div>
+        </section>
+
+        <!-- Right Panel: Live Invoice Generator -->
+        <section class="panel invoice-panel" id="panel-invoice">
+            <div class="panel-header border-bottom">
+                <div class="panel-title">
+                    <i data-lucide="file-text" class="panel-icon blue"></i>
+                    <h2>Invoice Generator</h2>
+                </div>
+                <div class="invoice-meta-badges">
+                    <span class="badge badge-date" id="display-inv-date">Aug 26, 2026</span>
+                </div>
+            </div>
+
+            <div class="invoice-form-scroll">
+                <!-- Customer Information Section -->
+                <div class="form-section card-box">
+                    <div class="form-grid-3col">
+                        <div class="form-group">
+                            <label for="cust-name">CUSTOMER NAME <span class="req">*</span></label>
+                            <input type="text" id="cust-name" placeholder="John Doe / Studio Name">
+                        </div>
+                        <div class="form-group">
+                            <label for="cust-phone">PHONE NUMBER <span class="req">*</span></label>
+                            <div class="phone-input-container">
+                                <select id="country-code-select" class="country-code-dropdown">
+                                    <option value="IN" data-region="IN" data-dial-code="91" selected>🇮🇳 +91 (IN) India</option>
+                                </select>
+                                <input type="tel" id="cust-phone" placeholder="9876543210" maxlength="30" inputmode="tel" autocomplete="tel-national" aria-required="true">
+                            </div>
+                            <span class="phone-validation-hint" id="phone-validation-hint">Enter a valid phone number for the selected country.</span>
+                        </div>
+                        <div class="form-group">
+                            <label for="cust-email">EMAIL ADDRESS</label>
+                            <input type="email" id="cust-email" placeholder="alex@vancestudio.com">
+                        </div>
+                    </div>
+                    <div class="form-grid-3col" style="margin-top: 14px;">
+                        <div class="form-group">
+                            <label for="cust-addr">ADDRESS</label>
+                            <input type="text" id="cust-addr" placeholder="123 Main St, City, State">
+                        </div>
+                        <div class="form-group">
+                            <label for="cust-tax-id">COMPANY / TAX ID</label>
+                            <input type="text" id="cust-tax-id" placeholder="Company / Tax ID">
+                        </div>
+                        <div class="form-group">
+                            <label for="inv-number">INVOICE #</label>
+                            <input type="text" id="inv-number" value="INV-2026-1013">
+                        </div>
+                    </div>
+                    <div class="form-grid-1col" style="margin-top: 14px;">
+                        <div class="form-group">
+                            <label for="sales-rep">SALES REPRESENTATIVE / OWNER</label>
+                            <input type="text" id="sales-rep">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Itemized Cart Table Section with Direct In-Row Autocomplete Search -->
+                <div class="form-section card-box">
+                    <div class="section-title flex-between">
+                        <span class="title-left"><i data-lucide="shopping-bag"></i> ITEMIZED PRODUCTS & SERVICES</span>
+                        <div class="table-header-actions">
+                            <span class="items-count-badge" id="cart-item-count">0 ITEMS</span>
+                        </div>
+                    </div>
+
+                    <div class="cart-table-wrapper">
+                        <!-- Dynamic Product Autocomplete Datalist -->
+                        <datalist id="catalog-datalist">
+                            <!-- Populated dynamically by JS -->
+                        </datalist>
+
+                        <table class="cart-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 45%;">ITEM DESCRIPTION & SERIAL NUMBER</th>
+                                    <th class="text-right" style="width: 16%;">UNIT PRICE</th>
+                                    <th class="text-center" style="width: 12%;">QTY</th>
+                                    <th class="text-center" style="width: 10%;">DISC %</th>
+                                    <th class="text-right" style="width: 14%;">TOTAL</th>
+                                    <th style="width: 30px;"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="cart-table-body">
+                                <!-- Interactive Direct Input Table Rows Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Discounts, Taxes, Payment & Summary -->
+                <div class="form-grid-2col">
+                    <!-- Left: Payment Options & Notes -->
+                    <div class="form-section card-box">
+                        <div class="section-title">
+                            <i data-lucide="credit-card"></i> PAYMENT & TERMS
+                        </div>
+                        <div class="form-group">
+                            <label for="payment-mode">Payment Method</label>
+                            <select id="payment-mode">
+                                <option value="UPI / QR Code">UPI / Instant QR Code</option>
+                                <option value="Credit / Debit Card" selected>Credit / Debit Card</option>
+                                <option value="Cash">Cash Sale</option>
+                                <option value="Bank Wire">Bank Wire Transfer</option>
+                                <option value="0% EMI Finance">0% Camera EMI Finance</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="emi-months-group" style="display: none; margin-top: 10px;">
+                            <label for="emi-months">EMI Tenure (Months to Complete Payment) <span class="req">*</span></label>
+                            <select id="emi-months">
+                                <option value="3">3 Months EMI (No Cost)</option>
+                                <option value="6" selected>6 Months EMI (No Cost)</option>
+                                <option value="9">9 Months EMI (No Cost)</option>
+                                <option value="12">12 Months EMI (No Cost)</option>
+                                <option value="18">18 Months EMI (No Cost)</option>
+                                <option value="24">24 Months EMI (No Cost)</option>
+                            </select>
+                            <div class="emi-breakdown-badge" id="emi-breakdown-badge">
+                                <span>EMI payment schedule: <strong id="emi-monthly-val">₹0.00 / month</strong></span>
+                            </div>
+                        </div>
+                        <div class="form-group" style="margin-top: 10px;">
+                            <label for="payment-status">Payment Status</label>
+                            <select id="payment-status">
+                                <option value="PAID" selected>PAID (Full Payment)</option>
+                                <option value="PARTIAL">PARTIAL (Advance Received)</option>
+                                <option value="DUE">UNPAID (Invoice Due)</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin-top: 10px;">
+                            <label for="inv-notes">Warranty / Terms Notes</label>
+                            <textarea id="inv-notes" rows="2" placeholder="e.g. Official brand warranty included."></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Right: Pricing Calculations -->
+                    <div class="form-section card-box calc-card">
+                        <div class="section-title">
+                            <i data-lucide="calculator"></i> BILL CALCULATIONS
+                        </div>
+                        <div class="calc-row">
+                            <span>Subtotal</span>
+                            <strong id="calc-subtotal">₹0.00</strong>
+                        </div>
+                        <div class="calc-row">
+                            <div class="calc-label-with-input">
+                                <span>Tax Rate (0%)</span>
+                                <select id="tax-preset-select" class="inline-select" style="display:none;">
+                                    <option value="0" selected>Tax Exempt (0%)</option>
+                                    <option value="18">GST 18%</option>
+                                    <option value="12">GST 12%</option>
+                                    <option value="custom">Custom %</option>
+                                </select>
+                            </div>
+                            <strong id="calc-tax-amount">₹0.00</strong>
+                        </div>
+                        <div class="calc-row" id="custom-tax-row" style="display:none;">
+                            <span>Custom Tax %</span>
+                            <input type="number" id="custom-tax-input" value="0" min="0" max="100" class="sm-input">
+                        </div>
+                        <div class="calc-row" style="display:none;">
+                            <div class="calc-label-with-input">
+                                <span>Global Discount</span>
+                                <div class="disc-toggle-group">
+                                    <input type="number" id="global-disc-val" value="0" min="0" class="sm-input">
+                                    <select id="global-disc-type" class="inline-select-xs">
+                                        <option value="percent">%</option>
+                                        <option value="fixed">₹</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <strong id="calc-discount-amount">-₹0.00</strong>
+                        </div>
+                        <div class="calc-row" style="display:none;">
+                            <div class="calc-label-with-input">
+                                <span>Shipping / Insurance</span>
+                                <input type="number" id="shipping-fee" value="0" min="0" class="sm-input">
+                            </div>
+                            <strong id="calc-shipping-amount">₹0.00</strong>
+                        </div>
+                        <div class="calc-divider"></div>
+                        <div class="calc-row grand-total-row">
+                            <span>Grand Total</span>
+                            <strong class="grand-price" id="calc-grand-total">₹0.00</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Print Controls Bar with Paper Dropdown Selector -->
+            <div class="invoice-footer-actions">
+                <div class="format-dropdown-group">
+                    <label for="print-format-select" class="format-label"><i data-lucide="layers"></i> Print Paper Format:</label>
+                    <select id="print-format-select" class="format-select-dropdown">
+                        <option value="a4" selected>📄 A4 Standard Tax Invoice (Clean)</option>
+                        <option value="a5">📄 A5 Compact Invoice</option>
+                        <option value="letter">📄 US Letter Tax Invoice</option>
+                        <option value="thermal80">🧾 80mm POS Thermal Receipt</option>
+                        <option value="thermal58">🧾 58mm Mini POS Thermal</option>
+                    </select>
+                </div>
+
+                <div class="action-buttons">
+                    <button class="btn btn-outline" id="btn-preview-modal">
+                        <i data-lucide="eye"></i> Preview
+                    </button>
+                    <button class="btn btn-secondary" id="btn-save-draft">
+                        <i data-lucide="save"></i> Save Bill
+                    </button>
+                    <button class="btn btn-primary glow-btn" id="btn-print-hardware">
+                        <i data-lucide="printer"></i> Print
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+
+    <!-- ========================================================= -->
+    <!-- VIEW 2: APP SETTINGS PAGE VIEW (MATCHES MOCKUP 2) -->
+    <!-- ========================================================= -->
+    <main class="page-container no-print view-panel" id="view-settings" style="display: none;">
+        <div class="page-header flex-between">
+            <div>
+                <h1 class="page-title-serif">App Settings</h1>
+                <p class="page-subtitle">Manage your organization's core configuration and preferences.</p>
+            </div>
+            <div class="page-header-actions">
+                <button class="btn btn-outline" id="btn-settings-cancel">Cancel</button>
+                <button class="btn btn-primary" id="btn-settings-save">Save Changes</button>
+            </div>
+        </div>
+
+        <div class="settings-grid">
+            <!-- Left Column: General & Billing Settings -->
+            <div class="settings-col-main">
+                <!-- General Settings Box -->
+                <div class="card-box settings-card">
+                    <div class="section-title-bold"><i data-lucide="building" class="blue"></i> General Settings</div>
+                    <div class="form-grid-2col" style="margin-top: 14px;">
+                        <div class="form-group">
+                            <label for="set-store-name">Business Name</label>
+                            <input type="text" id="set-store-name" value="AURA OPTICS">
+                        </div>
+                        <div class="form-group">
+                            <label for="set-tax-id">Tax ID (VAT/EIN)</label>
+                            <input type="text" id="set-tax-id">
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-top: 14px;">
+                        <label for="set-currency-symbol">Base Currency</label>
+                        <select id="set-currency-symbol">
+                            <option value="₹" selected>INR - Indian Rupee (₹)</option>
+                            <option value="$">USD - US Dollar ($)</option>
+                            <option value="€">EUR - Euro (€)</option>
+                            <option value="£">GBP - British Pound (£)</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-top: 14px;">
+                        <label for="set-support-email">Support Email Address</label>
+                        <input type="email" id="set-support-email">
+                    </div>
+                </div>
+
+                <!-- Billing Preferences Box -->
+                <div class="card-box settings-card" style="margin-top: 20px;">
+                    <div class="section-title-bold"><i data-lucide="credit-card" class="blue"></i> Billing Preferences</div>
+                    <div class="form-grid-2col" style="margin-top: 14px;">
+                        <div class="form-group">
+                            <label for="set-default-tax">Default Tax Rate (%)</label>
+                            <input type="number" id="set-default-tax" value="0" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label for="set-inv-prefix">Invoice Prefix</label>
+                            <input type="text" id="set-inv-prefix" value="INV-2026-">
+                        </div>
+                    </div>
+                    <p class="alerts-note" style="margin-top: 14px;">
+                        Email delivery is not configured in this offline installation.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Right Column: Printer Setup & Alerts -->
+            <div class="settings-col-side">
+                <!-- Printer Setup Box -->
+                <div class="card-box settings-card">
+                    <div class="section-title-bold"><i data-lucide="printer" class="blue"></i> Printer Setup</div>
+                    <div class="form-group" style="margin-top: 14px;">
+                        <label for="set-printer-hardware">Preferred Printer</label>
+                        <select id="set-printer-hardware">
+                            <option value="Office-Main (Network)" selected>Office-Main (Network)</option>
+                            <option value="Epson TM-T88 POS">Epson TM-T88 POS (Thermal)</option>
+                            <option value="HP LaserJet Pro">HP LaserJet Pro USB</option>
+                        </select>
+                        <span class="alerts-note">Printing opens the system print dialog; select the printer there.</span>
+                    </div>
+
+                    <div class="form-group" style="margin-top: 14px;">
+                        <label>Page Format</label>
+                        <div class="format-pill-group">
+                            <button class="pill-btn active" data-fmt="A4">A4</button>
+                            <button class="pill-btn" data-fmt="Letter">Letter</button>
+                            <button class="pill-btn" data-fmt="Receipt">Receipt</button>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-outline btn-full" id="btn-run-diagnostics" style="margin-top: 14px;">
+                        <i data-lucide="database"></i> Check App Storage
+                    </button>
+                </div>
+
+                <div class="card-box settings-card" style="margin-top: 20px;">
+                    <div class="section-title-bold"><i data-lucide="database" class="blue"></i> Shared Database</div>
+                    <p class="alerts-note" style="display: block; margin-top: 10px;">
+                        Use one always-on PC as the host. Connect other PCs through WireGuard before syncing.
+                    </p>
+                    <div class="form-group" style="margin-top: 14px;">
+                        <label for="sync-role">This computer</label>
+                        <select id="sync-role">
+                            <option value="local">Local only (no sharing)</option>
+                            <option value="host">Database host</option>
+                            <option value="client">Connect to the host</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="sync-client-fields" style="display: none; margin-top: 14px;">
+                        <label for="sync-server-url">Host URL (include port 41740)</label>
+                        <input type="url" id="sync-server-url" placeholder="http://10.77.0.1:41740">
+                        <label for="sync-access-token" style="margin-top: 10px;">Host access token</label>
+                        <input type="password" id="sync-access-token" autocomplete="off">
+                    </div>
+                    <div class="form-group" id="sync-host-fields" style="display: none; margin-top: 14px;">
+                        <label for="sync-host-token">Access token (enter this on each client PC)</label>
+                        <input type="text" id="sync-host-token" readonly>
+                        <small>Keep the host behind WireGuard and restrict Windows Firewall access to trusted devices.</small>
+                    </div>
+                    <p class="alerts-note" id="sync-status" role="status" style="display: block; margin-top: 10px;">
+                        Local data is stored on this PC.
+                    </p>
+                    <small>Shared data is not end-to-end encrypted. Use WireGuard, do not port-forward, allow TCP 41740 only from trusted VPN peers in Windows Firewall, and enable BitLocker on the host PC.</small>
+                    <button class="btn btn-outline btn-full" id="btn-sync-settings" style="margin-top: 14px;">
+                        Apply and Sync
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Product catalog management -->
+    <main class="page-container no-print view-panel" id="view-products" style="display: none;">
+        <div class="page-header flex-between">
+            <div>
+                <h1 class="page-title-bold">Product Setup</h1>
+                <p class="page-subtitle">Add products or services here to make them available in the invoice catalog.</p>
+            </div>
+            <div class="page-header-actions">
+                <span class="product-count-label"><span id="product-count">0</span> products</span>
+                <button class="btn btn-primary" id="btn-add-product"><i data-lucide="plus"></i> Add Product</button>
+            </div>
+        </div>
+
+        <div class="card-box table-card-box product-table-card">
+            <table class="history-enterprise-table product-table">
+                <thead>
+                    <tr>
+                        <th>Product / Service</th>
+                        <th>Code / SKU</th>
+                        <th>Category</th>
+                        <th>Unit Price</th>
+                        <th>Serial Number</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="product-table-body"></tbody>
+            </table>
+        </div>
+        <p class="product-storage-note">Products are saved on this computer and appear in the invoice catalog.</p>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 3: INVOICES LOG PAGE VIEW (MATCHES MOCKUP 3) -->
+    <!-- ========================================================= -->
+    <main class="page-container no-print view-panel" id="view-history" style="display: none;">
+        <div class="page-header flex-between">
+            <div>
+                <h1 class="page-title-bold">Invoices Log</h1>
+                <p class="page-subtitle">Manage and track all enterprise billing records.</p>
+            </div>
+            <div class="page-header-actions">
+                <button class="btn btn-outline" id="btn-history-export-csv"><i data-lucide="download"></i> Export CSV</button>
+                <button class="btn btn-primary" id="btn-history-new-inv"><i data-lucide="plus"></i> New Invoice</button>
+            </div>
+        </div>
+
+        <!-- Filter Bar -->
+        <div class="filter-bar-card">
+            <div class="search-box filter-search">
+                <i data-lucide="search" class="search-icon"></i>
+                <input type="text" id="history-search-input" placeholder="Search invoices by number, customer...">
+            </div>
+
+            <div class="filter-actions-right">
+                <div class="date-range-select-wrap">
+                    <i data-lucide="calendar" class="select-icon"></i>
+                    <select id="history-date-range">
+                        <option value="30">Date Range: Last 30 Days</option>
+                        <option value="7">Last 7 Days</option>
+                        <option value="90">Last 90 Days</option>
+                        <option value="all">All Time</option>
+                    </select>
+                </div>
+
+                <div class="status-pills-group" id="history-status-pills">
+                    <button class="status-pill-btn active" data-status="all">All</button>
+                    <button class="status-pill-btn" data-status="Paid">Paid</button>
+                    <button class="status-pill-btn" data-status="Pending">Pending</button>
+                    <button class="status-pill-btn" data-status="Overdue">Unpaid</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Invoices Log Table Container -->
+        <div class="card-box table-card-box history-table-scroll" style="padding: 0; margin-top: 16px;">
+            <table class="history-enterprise-table">
+                <thead>
+                    <tr>
+                        <th>Invoice #</th>
+                        <th>Customer Name</th>
+                        <th>Date Issued</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="history-enterprise-tbody">
+                    <!-- Dynamic Table Rows populated by JS matching design mockup 3 -->
+                </tbody>
+            </table>
+            <div class="empty-history-state" id="history-enterprise-empty" style="display: none;">
+                <p>No billing records found matching search filters.</p>
+            </div>
+            
+            <div class="table-pagination-footer">
+                <span class="pagination-info" id="pagination-info">Showing 0 to 0 of 0 results</span>
+                <div class="pagination-controls" id="history-pagination-controls"></div>
+            </div>
+        </div>
+    </main>
+
+
+    <!-- ========================================================= -->
+    <!-- HARDWARE PRINT TARGET CONTAINERS -->
+    <!-- ========================================================= -->
+
+    <!-- 1. A4 STANDARD TAX INVOICE PRINT DOCUMENT (BROWN REFERENCE THEME) -->
+    <div id="print-area-a4" class="print-document print-a4-document">
+        <table class="print-page-layout-table">
+            <thead>
+                <tr>
+                    <td>
+                        <!-- Top Banner Header (Repeated on all print pages) -->
+                        <div class="ref-inv-header">
+                            <div class="ref-header-left">
+                                <img src="assets/photographer_banner.jpg" alt="Photographer with camera" class="ref-photographer-img">
+                            </div>
+                            <div class="ref-header-right">
+                                <div class="ref-brand-row">
+                                    <svg class="ref-shutter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <circle cx="12" cy="12" r="9"/>
+                                        <path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4" stroke-dasharray="1 1"/>
+                                        <circle cx="12" cy="12" r="3"/>
+                                    </svg>
+                                    <span class="ref-brand-title" id="p-a4-brand-name">AURA OPTICS</span>
+                                </div>
+                                <h1 class="ref-inv-title">INVOICE</h1>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>
+                        <!-- Main Brown Invoice Body Container -->
+                        <div class="ref-inv-body">
+                            <!-- Billed To Section -->
+                            <div class="ref-billed-to-section">
+                                <h3 class="ref-billed-title">Billed To :</h3>
+                                <div class="ref-billed-grid">
+                                    <div class="ref-billed-col">
+                                        <div class="ref-info-row">
+                                            <span class="ref-label">Name</span>
+                                            <span class="ref-colon">:</span>
+                                            <strong class="ref-val" id="p-a4-cust-name"></strong>
+                                        </div>
+                                        <div class="ref-info-row">
+                                            <span class="ref-label">Address</span>
+                                            <span class="ref-colon">:</span>
+                                            <span class="ref-val" id="p-a4-cust-addr">-</span>
+                                        </div>
+                                        <div class="ref-info-row">
+                                            <span class="ref-label">Phone</span>
+                                            <span class="ref-colon">:</span>
+                                            <span class="ref-val" id="p-a4-cust-phone">-</span>
+                                        </div>
+                                        <div class="ref-info-row">
+                                            <span class="ref-label">Date</span>
+                                            <span class="ref-colon">:</span>
+                                            <strong class="ref-val" id="p-a4-inv-date">26-08-2026</strong>
+                                        </div>
+                                    </div>
+                                    <div class="ref-billed-col">
+                                        <div class="ref-info-row">
+                                            <span class="ref-label">Company</span>
+                                            <span class="ref-colon">:</span>
+                                            <span class="ref-val" id="p-a4-cust-company">-</span>
+                                        </div>
+                                        <div class="ref-info-row">
+                                            <span class="ref-label">Email</span>
+                                            <span class="ref-colon">:</span>
+                                            <span class="ref-val" id="p-a4-cust-email">-</span>
+                                        </div>
+                                        <div class="ref-info-row">
+                                            <span class="ref-label">Invoice #</span>
+                                            <span class="ref-colon">:</span>
+                                            <strong class="ref-val" id="p-a4-inv-num">INV-2026-1013</strong>
+                                        </div>
+                                        <div class="ref-info-row">
+                                            <span class="ref-label">Time</span>
+                                            <span class="ref-colon">:</span>
+                                            <strong class="ref-val" id="p-a4-inv-time">06:04:33 PM</strong>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Table Section with Cream Header Pill -->
+                            <div class="ref-table-wrapper">
+                                <table class="ref-invoice-table">
+                                    <thead>
+                                        <tr>
+                                            <th style="width: 50%;" class="text-left">Description</th>
+                                            <th style="width: 18%;" class="text-center">Price</th>
+                                            <th style="width: 12%;" class="text-center">Qty</th>
+                                            <th style="width: 20%;" class="text-right">Total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="p-a4-table-body">
+                                        <!-- Populated dynamically -->
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- Summary Totals Section -->
+                            <div class="ref-summary-container">
+                                <div class="ref-totals-block">
+                                    <div class="ref-total-line">
+                                        <span class="ref-t-label">Subtotal</span>
+                                        <strong class="ref-t-val" id="p-a4-subtotal">₹0.00</strong>
+                                    </div>
+                                    <div class="ref-total-line">
+                                        <span class="ref-t-label">Discount</span>
+                                        <strong class="ref-t-val" id="p-a4-discount">-</strong>
+                                    </div>
+                                    <div class="ref-total-line">
+                                        <span class="ref-t-label">Tax</span>
+                                        <strong class="ref-t-val" id="p-a4-tax">-</strong>
+                                    </div>
+                                    <div class="ref-total-line ref-grand-line">
+                                        <strong class="ref-grand-label">Total:</strong>
+                                        <strong class="ref-grand-val" id="p-a4-grand">₹0.00</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td>
+                        <!-- Footer Signature & Closing Message (Repeated on all print pages) -->
+                        <div class="ref-footer-section">
+                            <div class="ref-sig-block">
+                                <span class="ref-sig-name" id="p-a4-sig-name"></span>
+                                <span class="ref-sig-role" id="p-a4-sig-role">Sales Representative</span>
+                            </div>
+                            <div class="ref-thankyou-block">
+                                <h2>Thank you<br>for your business !</h2>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+
+    <!-- 2. 80MM POS THERMAL RECEIPT PRINT DOCUMENT -->
+    <div id="print-area-thermal" class="print-document print-thermal-document">
+        <div class="pos-header">
+            <h2 class="pos-store-name" id="p-th-store-name">AURA OPTICS</h2>
+            <p class="pos-store-sub" id="p-th-store-sub">CAMERA GEAR & STUDIO</p>
+            <p class="pos-addr">108 Optical Blvd, Suite 400</p>
+            <p class="pos-tel">Tel: +1 (800) 555-AURA</p>
+        </div>
+        <div class="pos-divider">================================</div>
+        <div class="pos-meta">
+            <div>RECEIPT #: <strong id="p-th-inv-num">INV-2026-1013</strong></div>
+            <div>DATE: <span id="p-th-inv-date">2026-08-26 14:45</span></div>
+            <div>CUST: <span id="p-th-cust-name"></span></div>
+            <div>TEL: <span id="p-th-cust-phone">-</span></div>
+            <div>PAYMENT: <strong id="p-th-pay-mode">CREDIT CARD</strong> [<span id="p-th-pay-status">PAID</span>]</div>
+        </div>
+        <div class="pos-divider">--------------------------------</div>
+
+        <div class="pos-items-list" id="p-th-items-list">
+            <!-- Dynamic thermal receipt items -->
+        </div>
+
+        <div class="pos-divider">--------------------------------</div>
+
+        <div class="pos-totals">
+            <div class="pos-row"><span>SUBTOTAL:</span><span id="p-th-subtotal">₹0.00</span></div>
+            <div class="pos-row"><span>TAX:</span><span id="p-th-tax">₹0.00</span></div>
+            <div class="pos-row" id="p-th-disc-row"><span>DISCOUNT:</span><span id="p-th-disc">-₹0.00</span></div>
+            <div class="pos-row" id="p-th-ship-row"><span>SHIPPING:</span><span id="p-th-ship">₹0.00</span></div>
+            <div class="pos-divider">================================</div>
+            <div class="pos-row pos-grand"><span>TOTAL:</span><strong id="p-th-grand">₹0.00</strong></div>
+            <div class="pos-divider">================================</div>
+        </div>
+
+        <div class="pos-footer">
+            <div class="pos-qr-container" id="p-th-qrcode"></div>
+            <p class="pos-thanks">THANK YOU FOR YOUR PURCHASE!</p>
+            <p class="pos-policy">Keep this receipt for warranty service.</p>
+        </div>
+    </div>
+
+
+    <!-- ========================================================= -->
+    <!-- MODALS SECTION -->
+    <!-- ========================================================= -->
+
+    <!-- Serial Number Prompt Modal -->
+    <div class="modal-backdrop" id="modal-serial" style="display: none;">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3><i data-lucide="barcode"></i> Camera Equipment Serial Number</h3>
+                <button class="btn-close-modal" id="close-serial-modal"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body">
+                <p>High-value optical gear requires serial number registration for customer warranty.</p>
+                <div class="selected-product-summary" id="serial-prod-title">
+                    Sony Alpha A7 IV Camera Body
+                </div>
+                <div class="form-group">
+                    <label for="input-serial-num">Serial Number (S/N) <span class="req">*</span></label>
+                    <input type="text" id="input-serial-num" placeholder="e.g. SN-9840291048" autofocus>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="btn-skip-serial">Skip Serial</button>
+                <button class="btn btn-primary" id="btn-confirm-serial">Add to Invoice</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Product catalog editor -->
+    <div class="modal-backdrop" id="modal-product" style="display: none;">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 id="product-modal-title"><i data-lucide="package-plus"></i> Add Product</h3>
+                <button class="btn-close-modal" id="close-product-modal" type="button" aria-label="Close"><i data-lucide="x"></i></button>
+            </div>
+            <form id="product-form">
+                <input type="hidden" id="product-id">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="product-name">Product / Service Name <span class="req">*</span></label>
+                        <input type="text" id="product-name" maxlength="120" required placeholder="e.g. 5×7 Photo Print">
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="product-sku">Code / SKU</label>
+                            <input type="text" id="product-sku" maxlength="40" placeholder="Optional">
+                        </div>
+                        <div class="form-group">
+                            <label for="product-category">Category <span class="req">*</span></label>
+                            <input type="text" id="product-category" maxlength="40" list="product-category-suggestions" required placeholder="e.g. Prints">
+                            <datalist id="product-category-suggestions">
+                                <option value="Prints"></option>
+                                <option value="Frames"></option>
+                                <option value="Albums"></option>
+                                <option value="Services"></option>
+                                <option value="Digital"></option>
+                                <option value="Other"></option>
+                            </datalist>
+                        </div>
+                        <div class="form-group">
+                            <label for="product-price">Unit Price (<span class="curr-sym">₹</span>) <span class="req">*</span></label>
+                            <input type="number" id="product-price" min="0" step="0.01" required placeholder="0.00">
+                        </div>
+                    </div>
+                    <label class="product-serial-option" for="product-requires-serial">
+                        <input type="checkbox" id="product-requires-serial">
+                        Ask for a serial number when adding this product to an invoice
+                    </label>
+                </div>
+            </form>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="btn-cancel-product" type="button">Cancel</button>
+                <button class="btn btn-primary" id="btn-save-product" type="submit" form="product-form">Save Product</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Manual / Custom Item Modal -->
+    <div class="modal-backdrop" id="modal-custom-item" style="display: none;">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3><i data-lucide="plus-square"></i> Add Manual Product / Service Item</h3>
+                <button class="btn-close-modal" id="close-custom-modal"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="custom-title">Product / Service Description <span class="req">*</span></label>
+                    <input type="text" id="custom-title" placeholder="e.g. Service 1 / Sony A7 IV Sensor Cleaning">
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="custom-serial">Serial Number / Tag</label>
+                        <input type="text" id="custom-serial" placeholder="e.g. SN-SER-0091">
+                    </div>
+                    <div class="form-group">
+                        <label for="custom-price">Price (<span class="curr-sym">₹</span>) <span class="req">*</span></label>
+                        <input type="number" id="custom-price" placeholder="10.00" step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label for="custom-qty">Quantity</label>
+                        <input type="number" id="custom-qty" value="1" min="1">
+                    </div>
+                    <div class="form-group">
+                        <label for="custom-cat">Category</label>
+                        <select id="custom-cat">
+                            <option value="body">Camera</option>
+                            <option value="lens">Lens</option>
+                            <option value="drone">Drone / Action</option>
+                            <option value="lighting">Lighting / Audio</option>
+                            <option value="accessory" selected>Accessory / Service</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="btn-cancel-custom">Cancel</button>
+                <button class="btn btn-primary" id="btn-save-custom">Add to Table</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Invoice Preview Modal -->
+    <div class="modal-backdrop" id="modal-preview" style="display: none;">
+        <div class="modal-box modal-lg" style="max-width: 920px; width: 95%;">
+            <div class="modal-header" style="background-color: #0f172a; color: #ffffff; border-bottom: 1px solid #1e293b;">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <i data-lucide="eye" style="width: 22px; height: 22px; color: #3b82f6;"></i>
+                    <div>
+                        <h3 style="margin: 0; font-size: 1.1rem; font-weight: 700; color: #ffffff;">Invoice Print Preview</h3>
+                        <span style="font-size: 0.75rem; color: #94a3b8;">Pixel-perfect view matching direct print output</span>
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <div class="prev-format-pills" style="display: flex; background-color: #1e293b; padding: 3px; border-radius: 6px;">
+                        <button class="prev-pill-btn active" id="prev-pill-a4" data-fmt="a4" style="padding: 5px 12px; font-size: 0.78rem; font-weight: 700; border: none; border-radius: 4px; background-color: #2563eb; color: #ffffff; cursor: pointer;">A4 Sheet</button>
+                        <button class="prev-pill-btn" id="prev-pill-thermal" data-fmt="thermal-80mm" style="padding: 5px 12px; font-size: 0.78rem; font-weight: 700; border: none; border-radius: 4px; background: none; color: #94a3b8; cursor: pointer;">80mm Receipt</button>
+                    </div>
+                    <button class="btn-close-modal" id="close-preview-modal" style="color: #94a3b8;"><i data-lucide="x"></i></button>
+                </div>
+            </div>
+            <div class="modal-body" style="padding: 0; background-color: #0f172a; max-height: 78vh; overflow-y: auto;">
+                <div id="preview-render-wrapper" class="preview-stage-container"></div>
+            </div>
+            <div class="modal-footer" style="background-color: #1e293b; border-top: 1px solid #334155;">
+                <button class="btn btn-outline" id="btn-close-prev" style="color: #cbd5e1; border-color: #475569;">Close</button>
+                <button class="btn btn-primary" id="btn-print-from-modal"><i data-lucide="printer"></i> Direct Print to Hardware Printer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hardware Printer Setup Assistant Modal -->
+    <div class="modal-backdrop" id="modal-printer-help" style="display: none;">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3><i data-lucide="printer"></i> Hardware Printer Setup Guide</h3>
+                <button class="btn-close-modal" id="close-printer-help"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="printer-guide-steps">
+                    <div class="guide-step">
+                        <div class="step-num">1</div>
+                        <div class="step-content">
+                            <h4>Connect your Hardware Printer</h4>
+                            <p>Ensure your USB, Bluetooth, or LAN hardware printer (LaserJet or POS Thermal Receipt Printer) is connected to Windows.</p>
+                        </div>
+                    </div>
+                    <div class="guide-step">
+                        <div class="step-num">2</div>
+                        <div class="step-content">
+                            <h4>Select Print Paper Format</h4>
+                            <p>Select paper size from the dropdown menu (<strong>A4 Standard</strong>, <strong>A5 Compact</strong>, <strong>US Letter</strong>, or <strong>80mm/58mm POS Thermal</strong>).</p>
+                        </div>
+                    </div>
+                    <div class="guide-step">
+                        <div class="step-num">3</div>
+                        <div class="step-content">
+                            <h4>Browser Print Setup</h4>
+                            <p>In the print window:</p>
+                            <ul>
+                                <li><strong>Destination:</strong> Pick your physical hardware printer.</li>
+                                <li><strong>Background Graphics:</strong> Check this option to preserve the warm chocolate brown shade & cream header!</li>
+                                <li><strong>Margins:</strong> Set to <em>None</em> or <em>Default</em>.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="btn-test-print"><i data-lucide="printer"></i> Print Current Invoice</button>
+                <button class="btn btn-primary" id="btn-close-printer-help">Got It</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="node_modules/libphonenumber-js/bundle/libphonenumber-max.js"></script>
+    <script src="app.js?v=23"></script>
+</body>
+</html>
